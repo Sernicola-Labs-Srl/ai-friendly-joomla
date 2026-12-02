@@ -14,17 +14,36 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\Event;
 use Sernicola\Library\AiFriendly\Dto\ContentItem;
+use Sernicola\Library\AiFriendly\Service\Factory as AiFactory;
 use Sernicola\Library\AiFriendly\Support\EventNames;
 use Sernicola\Library\AiFriendly\Support\Lang;
 use Sernicola\Library\AiFriendly\Support\Path;
 
 final class Generator
 {
-    public function __construct(private readonly array $options)
+    /** @var \Closure(string): ?array */
+    private readonly \Closure $overrideLookup;
+
+    /**
+     * @param \Closure(string): ?array|null $overrideLookup Content key to the hand-written
+     *        Markdown (see Repository::getOverride), or null. Defaults to the repository.
+     */
+    public function __construct(private readonly array $options, ?\Closure $overrideLookup = null)
     {
+        $this->overrideLookup = $overrideLookup ?? static function (string $key): ?array {
+            try {
+                return AiFactory::repository()->getOverride($key);
+            } catch (\Throwable) {
+                return null;
+            }
+        };
     }
 
-    public function generate(ContentItem $item): string
+    /**
+     * The automatic conversion of the item's body, falling back to its excerpt.
+     * It is what the editor offers as the starting point for a manual text.
+     */
+    public function convertBody(ContentItem $item): string
     {
         $converter = new Converter(
             !empty($this->options['normalize_headings']),
@@ -36,6 +55,28 @@ final class Generator
             $content = $converter->convert($item->excerpt);
         }
 
+        return $content;
+    }
+
+    /**
+     * @param array{text: string, mode: string, modified: string}|null $override
+     */
+    public static function applyOverride(string $automatic, ?array $override): string
+    {
+        $manual = trim((string) ($override['text'] ?? ''));
+        if ($manual === '') {
+            return $automatic;
+        }
+        if (($override['mode'] ?? 'replace') === 'append' && $automatic !== '') {
+            return $automatic . "\n\n" . $manual;
+        }
+
+        return $manual;
+    }
+
+    public function generate(ContentItem $item): string
+    {
+        $content = self::applyOverride($this->convertBody($item), ($this->overrideLookup)($item->key()));
         $markdown = !empty($this->options['include_metadata']) ? $this->frontmatter($item) : '';
         $markdown .= '# ' . $item->title . "\n\n";
         $image = (string) ($item->metadata['featured_image'] ?? '');

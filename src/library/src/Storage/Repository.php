@@ -53,7 +53,9 @@ final class Repository
         ], $existing ?: [], $values);
 
         if ($existing) {
-            $this->db->updateObject('#__aifriendly_content_state', $row, 'content_key');
+            // Nulls are written: the row is the stored one merged with the new values,
+            // so a null is a real value (an override cleared, a date unset), not a gap.
+            $this->db->updateObject('#__aifriendly_content_state', $row, 'content_key', true);
         } else {
             $this->db->insertObject('#__aifriendly_content_state', $row);
         }
@@ -68,6 +70,72 @@ final class Repository
         $row = $this->db->setQuery($query)->loadAssoc();
 
         return is_array($row) ? $row : [];
+    }
+
+    /**
+     * The hand-written Markdown of a content item, or null when there is none.
+     * Never throws: the columns do not exist until the 2.8.0 update has run, and
+     * the Markdown must still be generated meanwhile.
+     *
+     * @return array{text: string, mode: string, modified: string}|null
+     */
+    public function getOverride(string $contentKey): ?array
+    {
+        try {
+            $state = $this->getState($contentKey);
+        } catch (\Throwable) {
+            return null;
+        }
+        $text = (string) ($state['override_md'] ?? '');
+        if (trim($text) === '') {
+            return null;
+        }
+
+        return [
+            'text' => $text,
+            'mode' => self::normalizeOverride($text, (string) ($state['override_mode'] ?? ''))['mode'],
+            'modified' => (string) ($state['override_modified'] ?? ''),
+        ];
+    }
+
+    public function saveOverride(string $contentKey, string $text, string $mode): void
+    {
+        $clean = self::normalizeOverride($text, $mode);
+        // Every editor save sends the field back: an unchanged text must keep its
+        // date, or the "article changed after the manual text" notice never shows.
+        if (self::sameOverride($this->getOverride($contentKey), $clean)) {
+            return;
+        }
+        $empty = $clean['text'] === '';
+        $this->saveState($contentKey, [
+            'override_md' => $empty ? null : $clean['text'],
+            'override_mode' => $clean['mode'],
+            'override_modified' => $empty ? null : Factory::getDate()->toSql(),
+        ]);
+    }
+
+    /**
+     * @param array{text: string, mode: string, modified: string}|null $current
+     * @param array{text: string, mode: string} $clean Output of normalizeOverride()
+     */
+    public static function sameOverride(?array $current, array $clean): bool
+    {
+        if ($current === null) {
+            return $clean['text'] === '';
+        }
+
+        return $current['text'] === $clean['text'] && $current['mode'] === $clean['mode'];
+    }
+
+    /**
+     * @return array{text: string, mode: string}
+     */
+    public static function normalizeOverride(string $text, string $mode): array
+    {
+        return [
+            'text' => trim(str_replace(["\r\n", "\r"], "\n", $text)),
+            'mode' => $mode === 'append' ? 'append' : 'replace',
+        ];
     }
 
     public function addEvent(string $type, array $payload = [], string $level = 'info'): void

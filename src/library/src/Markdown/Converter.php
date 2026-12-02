@@ -32,6 +32,11 @@ final class Converter
             return '';
         }
 
+        // The YOOtheme builder stores its layout as a JSON comment whose strings
+        // hold HTML, comments and scripts of their own. It has to go first, up to
+        // the last closing marker: the generic passes below would stop at the
+        // first inner "-->" and leave the rest of the JSON behind as text.
+        $html = $this->dropBuilderComments($html);
         $html = preg_replace('#<(' . self::DROP_BLOCKS . ')[^>]*>.*?</\1>#si', '', $html) ?? $html;
         $html = preg_replace('/<!--.*?-->/s', '', $html) ?? $html;
         $html = $this->codeBlocks($html);
@@ -64,6 +69,39 @@ final class Converter
         $html = preg_replace('/\n{3,}/', "\n\n", $html) ?? $html;
 
         return trim($html);
+    }
+
+    /**
+     * Removes each YOOtheme builder layout comment. Its end is the first "-->" after
+     * which what lies between the markers is valid JSON: the first "-->" is often one
+     * of the comments inside the layout's own HTML, and the last one in the text may
+     * belong to content that comes after the builder block (a custom field pasted
+     * from Word). When no "-->" closes valid JSON the last one is taken.
+     */
+    private function dropBuilderComments(string $html): string
+    {
+        $offset = 0;
+        while (preg_match('/<!--\s*\{"type":"layout"/', $html, $m, PREG_OFFSET_CAPTURE, $offset)) {
+            $start = $m[0][1];
+            $jsonStart = $start + 4;
+            $end = null;
+            for ($close = strpos($html, '-->', $jsonStart); $close !== false; $close = strpos($html, '-->', $close + 3)) {
+                json_decode(trim(substr($html, $jsonStart, $close - $jsonStart)));
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $end = $close + 3;
+                    break;
+                }
+                $last = $close + 3;
+            }
+            $end ??= $last ?? null;
+            if ($end === null) {
+                break;
+            }
+            $html = substr($html, 0, $start) . substr($html, $end);
+            $offset = $start;
+        }
+
+        return $html;
     }
 
     private function headings(string $html): string

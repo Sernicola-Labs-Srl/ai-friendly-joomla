@@ -17,6 +17,7 @@ use Joomla\CMS\Response\JsonResponse;
 use Joomla\CMS\Session\Session;
 use Sernicola\Library\AiFriendly\Integration\ForSeo;
 use Sernicola\Library\AiFriendly\Markdown\Converter;
+use Sernicola\Library\AiFriendly\Markdown\Generator;
 use Sernicola\Library\AiFriendly\Service\Diagnostics;
 use Sernicola\Library\AiFriendly\Service\Factory as AiFactory;
 use Sernicola\Library\AiFriendly\Service\LlmsBuilder;
@@ -56,6 +57,20 @@ final class ApiController extends BaseController
             $items[] = $row;
         }
         $this->respond(['items' => $items, 'page' => $page, 'limit' => $limit, 'total' => $registry->count($filters)]);
+    }
+
+    /**
+     * The automatic Markdown of one content item, without any manual override:
+     * the starting point the article editor offers for writing one by hand.
+     */
+    public function contentMarkdown(): void
+    {
+        $this->guard();
+        $key = Factory::getApplication()->getInput()->getString('key');
+        if ($key === '') throw new \InvalidArgumentException(Text::_('COM_AIFRIENDLY_ERR_CONTENT_KEY_MISSING'));
+        $item = AiFactory::registry()->findByKey($key);
+        if (!$item) throw new \RuntimeException(Text::_('COM_AIFRIENDLY_ERR_CONTENT_NOT_FOUND'), 404);
+        $this->respond(['markdown' => (new Generator(Options::get()))->convertBody($item)]);
     }
 
     public function toggle(): void

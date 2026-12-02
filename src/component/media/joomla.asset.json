@@ -1,9 +1,10 @@
 {
   "$schema": "https://developer.joomla.org/schemas/json-schema/web_assets.json",
   "name": "com_aifriendly",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "assets": [
     {"name": "com_aifriendly.hub", "type": "style", "uri": "com_aifriendly/hub.css"},
-    {"name": "com_aifriendly.hub", "type": "script", "uri": "com_aifriendly/hub.js", "dependencies": ["core"], "attributes": {"defer": true}}
+    {"name": "com_aifriendly.hub", "type": "script", "uri": "com_aifriendly/hub.js", "dependencies": ["core"], "attributes": {"defer": true}},
+    {"name": "com_aifriendly.override-editor", "type": "script", "uri": "com_aifriendly/override-editor.js", "dependencies": ["core"], "attributes": {"defer": true}}
   ]
 }
