@@ -120,7 +120,9 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
     {
         $arguments = $event->getArguments();
         $context = $arguments['context'] ?? ($arguments[0] ?? '');
-        $data = $arguments['subject'] ?? ($arguments[1] ?? null);
+        // Joomla 5 passes the article in "data" and an empty object in "subject";
+        // Joomla 4 passes it as the second positional argument.
+        $data = $arguments['data'] ?? ($arguments['subject'] ?? ($arguments[1] ?? null));
 
         if ($context !== self::CONTEXT || !is_object($data) || empty($data->id)) {
             return;
