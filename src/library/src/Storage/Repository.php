@@ -53,7 +53,9 @@ final class Repository
         ], $existing ?: [], $values);
 
         if ($existing) {
-            $this->db->updateObject('#__aifriendly_content_state', $row, 'content_key');
+            // Nulls are written: the row is the stored one merged with the new values,
+            // so a null is a real value (an override cleared, a date unset), not a gap.
+            $this->db->updateObject('#__aifriendly_content_state', $row, 'content_key', true);
         } else {
             $this->db->insertObject('#__aifriendly_content_state', $row);
         }
@@ -99,12 +101,30 @@ final class Repository
     public function saveOverride(string $contentKey, string $text, string $mode): void
     {
         $clean = self::normalizeOverride($text, $mode);
+        // Every editor save sends the field back: an unchanged text must keep its
+        // date, or the "article changed after the manual text" notice never shows.
+        if (self::sameOverride($this->getOverride($contentKey), $clean)) {
+            return;
+        }
         $empty = $clean['text'] === '';
         $this->saveState($contentKey, [
             'override_md' => $empty ? null : $clean['text'],
             'override_mode' => $clean['mode'],
             'override_modified' => $empty ? null : Factory::getDate()->toSql(),
         ]);
+    }
+
+    /**
+     * @param array{text: string, mode: string, modified: string}|null $current
+     * @param array{text: string, mode: string} $clean Output of normalizeOverride()
+     */
+    public static function sameOverride(?array $current, array $clean): bool
+    {
+        if ($current === null) {
+            return $clean['text'] === '';
+        }
+
+        return $current['text'] === $clean['text'] && $current['mode'] === $clean['mode'];
     }
 
     /**

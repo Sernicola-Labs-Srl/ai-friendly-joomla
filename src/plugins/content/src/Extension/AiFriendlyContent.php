@@ -105,7 +105,11 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
                 Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE');
                 Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE_CONFIRM');
                 Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE_ERROR');
-                $app->getDocument()->getWebAssetManager()->useScript('com_aifriendly.override-editor');
+                // Joomla registers only the asset file of the running component
+                // (com_content here), so ours has to be added before it can be used.
+                $wa = $app->getDocument()->getWebAssetManager();
+                $wa->getRegistry()->addExtensionRegistryFile('com_aifriendly');
+                $wa->useScript('com_aifriendly.override-editor');
             }
         } catch (\Throwable) {
             // The field works without the button.
@@ -153,7 +157,20 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
 
         // A new article: its id exists only now, so its override could not be stored before.
         if (!$this->overrideSaved) {
-            $this->persistOverride($this->contentKey((int) $article->id, (string) ($article->language ?? '')));
+            $newKey = $this->contentKey((int) $article->id, (string) ($article->language ?? ''));
+            $this->persistOverride($newKey);
+            // The system plugin has already written this article's static file, from
+            // the text before the override existed, and the endpoint serves that file
+            // first. Forgetting it sends the endpoint to the live conversion; the file
+            // is rewritten at the next save or regeneration.
+            try {
+                $repository = AiFactory::repository();
+                if ($repository->getOverride($newKey) !== null) {
+                    $repository->saveState($newKey, ['version_path' => '', 'checksum' => '']);
+                }
+            } catch (\Throwable) {
+                // Bookkeeping only.
+            }
         }
 
         $form = $this->getApplication()->getInput()->get('jform', [], 'array');

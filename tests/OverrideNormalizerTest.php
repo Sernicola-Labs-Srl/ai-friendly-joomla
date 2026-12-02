@@ -22,6 +22,17 @@ final class OverrideNormalizerTest extends TestCase
         self::assertSame('', Repository::normalizeOverride("   \n ", 'append')['text']);
     }
 
+    public function testSameOverrideDetectsAnUnchangedSave(): void
+    {
+        $current = ['text' => 'a', 'mode' => 'replace', 'modified' => '2026-12-02 10:00:00'];
+        self::assertTrue(Repository::sameOverride($current, ['text' => 'a', 'mode' => 'replace']));
+        self::assertFalse(Repository::sameOverride($current, ['text' => 'b', 'mode' => 'replace']));
+        self::assertFalse(Repository::sameOverride($current, ['text' => 'a', 'mode' => 'append']));
+        self::assertTrue(Repository::sameOverride(null, ['text' => '', 'mode' => 'replace']));
+        self::assertFalse(Repository::sameOverride(null, ['text' => 'a', 'mode' => 'replace']));
+        self::assertFalse(Repository::sameOverride($current, ['text' => '', 'mode' => 'replace']));
+    }
+
     public function testUnknownModeFallsBackToReplace(): void
     {
         self::assertSame('replace', Repository::normalizeOverride('x', 'boh')['mode']);

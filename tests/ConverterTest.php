@@ -36,6 +36,12 @@ final class ConverterTest extends TestCase
         self::assertStringNotContainsString('-->', $markdown);
     }
 
+    public function testBuilderCommentDoesNotSwallowTextAndCommentsAfterIt(): void
+    {
+        $html = '<p>A</p><!-- {"type":"layout","x":"<div><!-- n --></div>","version":"5"} --><p>Campo</p><!--[if gte mso 9]><xml></xml><![endif]--><p>Fine</p>';
+        self::assertSame("A\n\nCampo\n\nFine", (new Converter(false))->convert($html));
+    }
+
     public function testHeadingKeepsWordsApartAtLineBreaks(): void
     {
         $markdown = (new Converter(false))->convert('<h1><strong>CLUSTER</strong><br />GRAPPOLO<br><strong>GRUPPO</strong></h1><p><a href="https://example.test/x"><strong>Uno</strong><br>Due</a></p>');

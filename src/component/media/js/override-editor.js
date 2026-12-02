@@ -16,8 +16,12 @@
 
   var langInput = document.getElementById('jform_language');
   var language = langInput && langInput.value ? langInput.value : '*';
-  var tokenInput = field.form.querySelector('input[type="hidden"][value="1"]');
-  var token = tokenInput ? tokenInput.name : '';
+  // The form token is a hidden input named by 32 hex digits. Other hidden inputs can
+  // have the value "1" too (the editor's limited options), so the name decides.
+  var token = '';
+  field.form.querySelectorAll('input[type="hidden"][value="1"]').forEach(function (input) {
+    if (!token && /^[a-f0-9]{32}$/.test(input.name)) token = input.name;
+  });
   var T = function (key) { return Joomla.Text._(key, key); };
 
   var status = document.createElement('div');
