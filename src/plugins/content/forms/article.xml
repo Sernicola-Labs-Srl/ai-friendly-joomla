@@ -13,6 +13,19 @@
             <field name="last_generated" type="text" readonly="true" filter="unset"
                    label="PLG_CONTENT_AIFRIENDLY_LAST_GENERATED"
                    description="PLG_CONTENT_AIFRIENDLY_LAST_GENERATED_DESC" />
+            <field name="override_md" type="textarea" rows="14" class="font-monospace" filter="raw"
+                   label="PLG_CONTENT_AIFRIENDLY_OVERRIDE_MD"
+                   description="PLG_CONTENT_AIFRIENDLY_OVERRIDE_MD_DESC" />
+            <field name="override_mode" type="radio"
+                   layout="joomla.form.field.radio.switcher"
+                   default="replace"
+                   label="PLG_CONTENT_AIFRIENDLY_OVERRIDE_MODE"
+                   description="PLG_CONTENT_AIFRIENDLY_OVERRIDE_MODE_DESC">
+                <option value="replace">PLG_CONTENT_AIFRIENDLY_OVERRIDE_MODE_REPLACE</option>
+                <option value="append">PLG_CONTENT_AIFRIENDLY_OVERRIDE_MODE_APPEND</option>
+            </field>
+            <field name="override_status" type="text" readonly="true" filter="unset"
+                   label="PLG_CONTENT_AIFRIENDLY_OVERRIDE_STATUS" />
         </fieldset>
     </fields>
 </form>

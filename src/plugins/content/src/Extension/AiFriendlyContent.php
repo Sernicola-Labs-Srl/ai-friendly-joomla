@@ -12,6 +12,7 @@ defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\EventInterface;
 use Joomla\Event\SubscriberInterface;
@@ -38,8 +39,50 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
         return [
             'onContentPrepareForm' => 'onContentPrepareForm',
             'onContentPrepareData' => 'onContentPrepareData',
+            'onContentBeforeSave' => 'onContentBeforeSave',
             'onContentAfterSave' => 'onContentAfterSave',
         ];
+    }
+
+    /** True once the override of the article being saved has been stored by onContentBeforeSave. */
+    private bool $overrideSaved = false;
+
+    /**
+     * The hand-written Markdown is stored here, before the article, and not in
+     * onContentAfterSave: the system plugin regenerates the static file in its own
+     * onContentAfterSave, which runs earlier than ours and would otherwise write the
+     * file from the previous text. A new article has no id yet, so it is handled in
+     * onContentAfterSave.
+     */
+    public function onContentBeforeSave(EventInterface $event): void
+    {
+        $arguments = $event->getArguments();
+        $context = $arguments['context'] ?? ($arguments[0] ?? '');
+        $article = $arguments['subject'] ?? ($arguments[1] ?? null);
+
+        if ($context !== self::CONTEXT || !is_object($article) || empty($article->id)) {
+            return;
+        }
+
+        $this->persistOverride($this->contentKey((int) $article->id, (string) ($article->language ?? '')));
+    }
+
+    private function persistOverride(string $key): void
+    {
+        $form = $this->getApplication()->getInput()->get('jform', [], 'array');
+        $panel = $form['aifriendly'] ?? null;
+
+        // Absent means the article was saved by something other than the editor form.
+        if (!is_array($panel) || !array_key_exists('override_md', $panel)) {
+            return;
+        }
+
+        try {
+            AiFactory::repository()->saveOverride($key, (string) $panel['override_md'], (string) ($panel['override_mode'] ?? 'replace'));
+            $this->overrideSaved = true;
+        } catch (\Throwable) {
+            // Never block saving an article over our own bookkeeping.
+        }
     }
 
     public function onContentPrepareForm(EventInterface $event): void
@@ -70,9 +113,14 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
             $key = $this->contentKey((int) $data->id, (string) ($data->language ?? ''));
             $state = $repository->getState($key);
 
+            $override = $repository->getOverride($key);
+
             $data->aifriendly = [
                 'exclude' => $repository->isExcluded($key) ? 1 : 0,
                 'last_generated' => (string) ($state['last_generated'] ?? ''),
+                'override_md' => (string) ($override['text'] ?? ''),
+                'override_mode' => (string) ($override['mode'] ?? 'replace'),
+                'override_status' => $this->overrideStatus($override, (string) ($data->modified ?? '')),
             ];
         } catch (\Throwable) {
             // The editor must open even if our tables are missing.
@@ -87,6 +135,11 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
 
         if ($context !== self::CONTEXT || !is_object($article) || empty($article->id)) {
             return;
+        }
+
+        // A new article: its id exists only now, so its override could not be stored before.
+        if (!$this->overrideSaved) {
+            $this->persistOverride($this->contentKey((int) $article->id, (string) ($article->language ?? '')));
         }
 
         $form = $this->getApplication()->getInput()->get('jform', [], 'array');
@@ -111,6 +164,28 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
         } catch (\Throwable) {
             // Never block saving an article over our own bookkeeping.
         }
+    }
+
+    /**
+     * One line under the manual text: when it was saved, and a warning when the
+     * article changed after it. Saving the article moves `modified` a moment after
+     * the override, so a minute of difference is not a change.
+     *
+     * @param array{text: string, mode: string, modified: string}|null $override
+     */
+    private function overrideStatus(?array $override, string $articleModified): string
+    {
+        if ($override === null || $override['modified'] === '') {
+            return '';
+        }
+
+        $saved = Factory::getDate($override['modified'])->format('d/m/Y H:i');
+        $changedLater = $articleModified !== ''
+            && Factory::getDate($articleModified)->toUnix() > Factory::getDate($override['modified'])->toUnix() + 60;
+
+        return $changedLater
+            ? Text::sprintf('PLG_CONTENT_AIFRIENDLY_OVERRIDE_STALE', $saved)
+            : Text::sprintf('PLG_CONTENT_AIFRIENDLY_OVERRIDE_SAVED', $saved);
     }
 
     /**
