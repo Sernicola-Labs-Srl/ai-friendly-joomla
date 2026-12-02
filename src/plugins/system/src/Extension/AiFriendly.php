@@ -39,7 +39,7 @@ final class AiFriendly extends CMSPlugin implements SubscriberInterface
 {
     protected $autoloadLanguage = true;
     protected $allowLegacyListeners = false;
-    private const VERSION = '2.7.0';
+    private const VERSION = '2.8.0';
 
     /** Clean path of a .md request handed over to the Joomla router. */
     private ?string $deferred = null;

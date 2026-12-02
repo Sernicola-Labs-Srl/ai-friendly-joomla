@@ -70,6 +70,54 @@ final class Repository
         return is_array($row) ? $row : [];
     }
 
+    /**
+     * The hand-written Markdown of a content item, or null when there is none.
+     * Never throws: the columns do not exist until the 2.8.0 update has run, and
+     * the Markdown must still be generated meanwhile.
+     *
+     * @return array{text: string, mode: string, modified: string}|null
+     */
+    public function getOverride(string $contentKey): ?array
+    {
+        try {
+            $state = $this->getState($contentKey);
+        } catch (\Throwable) {
+            return null;
+        }
+        $text = (string) ($state['override_md'] ?? '');
+        if (trim($text) === '') {
+            return null;
+        }
+
+        return [
+            'text' => $text,
+            'mode' => self::normalizeOverride($text, (string) ($state['override_mode'] ?? ''))['mode'],
+            'modified' => (string) ($state['override_modified'] ?? ''),
+        ];
+    }
+
+    public function saveOverride(string $contentKey, string $text, string $mode): void
+    {
+        $clean = self::normalizeOverride($text, $mode);
+        $empty = $clean['text'] === '';
+        $this->saveState($contentKey, [
+            'override_md' => $empty ? null : $clean['text'],
+            'override_mode' => $clean['mode'],
+            'override_modified' => $empty ? null : Factory::getDate()->toSql(),
+        ]);
+    }
+
+    /**
+     * @return array{text: string, mode: string}
+     */
+    public static function normalizeOverride(string $text, string $mode): array
+    {
+        return [
+            'text' => trim(str_replace(["\r\n", "\r"], "\n", $text)),
+            'mode' => $mode === 'append' ? 'append' : 'replace',
+        ];
+    }
+
     public function addEvent(string $type, array $payload = [], string $level = 'info'): void
     {
         $row = (object) [

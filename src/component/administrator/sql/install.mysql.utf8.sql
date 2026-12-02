@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS `#__aifriendly_content_state` (
   `version_path` varchar(1024) NOT NULL DEFAULT '',
   `last_generated` datetime NULL DEFAULT NULL,
   `last_error` text NOT NULL,
+  `override_md` mediumtext NULL,
+  `override_mode` varchar(10) NOT NULL DEFAULT 'replace',
+  `override_modified` datetime NULL DEFAULT NULL,
   PRIMARY KEY (`content_key`),
   KEY `idx_aifriendly_excluded` (`excluded`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 DEFAULT COLLATE=utf8mb4_unicode_ci;
