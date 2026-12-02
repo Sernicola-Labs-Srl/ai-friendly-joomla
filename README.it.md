@@ -69,6 +69,8 @@ Aprire **Componenti → AI Friendly**. L'Hub comprende le sezioni Overview, Cont
 
 Il plugin `Contenuto - AI Friendly` aggiunge all'editor degli articoli l'esclusione dal formato e la data dell'ultima generazione.
 
+La stessa scheda contiene il **Markdown manuale**: un testo che sostituisce (o segue) il Markdown generato dall'articolo, per le pagine che la conversione automatica non rende bene, come un calcolatore che richiede JavaScript. **Genera da contenuto** lo riempie con la conversione automatica come punto di partenza. È salvato sulla chiave del contenuto, non nell'articolo, e resta com'è quando l'articolo cambia; la scheda avvisa se l'articolo è più recente.
+
 ## Luogo e date degli eventi
 
 Le pagine con la regola `Event` o `MusicEvent` (Schema → Tipi di pagina) vengono pubblicate con la scuola come luogo, salvo che l'evento dica altro. Il luogo è **facoltativo** e può venire da due posti; un Campo personalizzato dell'articolo ha la precedenza sulla tabella:

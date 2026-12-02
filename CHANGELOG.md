@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0
+
+- **Manual Markdown per article.** The `AI Friendly` tab of the article editor has a new "Manual Markdown" field. When filled in, it replaces the Markdown generated from the article body (or, with "Append", follows it); the front matter and the `# Title` are still generated. An empty field changes nothing. It applies to the `.md` endpoint, the static files, regeneration and `llms-full.txt`. The text is stored in three new columns of `#__aifriendly_content_state` (update `2.8.0.sql`), not in the article. A note under the field warns when the article was changed after the manual text was saved.
+- **Generate from content.** A button under the field fills it with the automatic conversion of the saved article, to correct by hand. It needs the Manage permission on AI Friendly and works for published articles.
+- **YOOtheme Builder JSON in the Markdown.** The builder stores its layout as a JSON comment that contains HTML with comments of its own; the converter stopped at the first inner `-->` and left the rest of the JSON in the page. The whole builder comment is now dropped.
+- A brand-new article saved with a manual text gets its static file written without it; the next save, or the live `.md`, has it.
+
 ## 2.7.0
 
 - **Public addresses in `llms.txt`, `llms-full.txt` and the Markdown front matter.** Links used the address Joomla's router builds (`/section/1226-alias.html`), which a site running forSEF or sh404SEF may answer with a 404 or a redirect. The public address those components keep in `#__forsef_urls` and `#__sh404sef_urls` is now used; with none of them installed nothing changes. Two articles that end up at the same address are listed once.

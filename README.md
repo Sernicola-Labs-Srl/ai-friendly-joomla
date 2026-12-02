@@ -71,6 +71,9 @@ Full regeneration is a resumable job. The Hub shows its progress and Joomla Sche
 
 The `Content - AI Friendly` plugin adds the exclusion switch and the last generation date to the article editor.
 
+The same tab holds **Manual Markdown**: a text that replaces (or follows) the Markdown generated from the article, for pages the automatic conversion cannot render well, such as a calculator that needs JavaScript. **Generate from content** fills it with the automatic conversion as a starting point. It is stored against the content key, not in the article, and stays as written when the article changes; the tab warns when the article is newer.
+
+
 ## Event venues and dates
 
 Pages with the `Event` or `MusicEvent` rule (Schema → Page types) are published with the school as venue unless the event says otherwise. The venue is **optional**. It can come from two places, and a Custom Field of the article takes precedence over the table:
