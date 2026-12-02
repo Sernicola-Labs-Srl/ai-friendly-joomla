@@ -14,6 +14,7 @@ use Joomla\CMS\Factory;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Event\Event;
 use Sernicola\Library\AiFriendly\Dto\ContentItem;
+use Sernicola\Library\AiFriendly\Service\Factory as AiFactory;
 use Sernicola\Library\AiFriendly\Support\EventNames;
 use Sernicola\Library\AiFriendly\Support\Lang;
 use Sernicola\Library\AiFriendly\Support\Path;
