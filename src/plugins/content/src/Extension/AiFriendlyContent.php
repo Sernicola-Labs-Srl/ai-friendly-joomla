@@ -11,6 +11,7 @@ namespace Sernicola\Plugin\Content\AiFriendly\Extension;
 defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Document\HtmlDocument;
 use Joomla\CMS\Form\Form;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
@@ -96,6 +97,19 @@ final class AiFriendlyContent extends CMSPlugin implements SubscriberInterface
 
         Form::addFormPath(dirname(__DIR__, 2) . '/forms');
         $form->loadFile('article');
+
+        // The "generate from content" button belongs to the backend editor only.
+        try {
+            $app = $this->getApplication();
+            if ($app->isClient('administrator') && $app->getDocument() instanceof HtmlDocument) {
+                Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE');
+                Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE_CONFIRM');
+                Text::script('PLG_CONTENT_AIFRIENDLY_OVERRIDE_GENERATE_ERROR');
+                $app->getDocument()->getWebAssetManager()->useScript('com_aifriendly.override-editor');
+            }
+        } catch (\Throwable) {
+            // The field works without the button.
+        }
     }
 
     public function onContentPrepareData(EventInterface $event): void
