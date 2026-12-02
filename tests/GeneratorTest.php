@@ -11,6 +11,26 @@ defined('_JEXEC') || define('_JEXEC', 1);
 
 final class GeneratorTest extends TestCase
 {
+    public function testApplyOverrideReplacesAutomaticText(): void
+    {
+        self::assertSame('manuale', Generator::applyOverride('auto', ['text' => 'manuale', 'mode' => 'replace', 'modified' => '']));
+    }
+
+    public function testApplyOverrideAppendsAfterAutomaticText(): void
+    {
+        self::assertSame("auto\n\nmanuale", Generator::applyOverride('auto', ['text' => 'manuale', 'mode' => 'append', 'modified' => '']));
+    }
+
+    public function testApplyOverrideAppendKeepsManualWhenAutomaticIsEmpty(): void
+    {
+        self::assertSame('manuale', Generator::applyOverride('', ['text' => 'manuale', 'mode' => 'append', 'modified' => '']));
+    }
+
+    public function testApplyOverrideNullKeepsAutomatic(): void
+    {
+        self::assertSame('auto', Generator::applyOverride('auto', null));
+    }
+
     public function testYamlEscapesStructuralCharactersAndNewlines(): void
     {
         $generator = new Generator([]);
