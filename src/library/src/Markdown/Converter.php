@@ -32,6 +32,11 @@ final class Converter
             return '';
         }
 
+        // The YOOtheme builder stores its layout as a JSON comment whose strings
+        // hold HTML, comments and scripts of their own. It has to go first, up to
+        // the last closing marker: the generic passes below would stop at the
+        // first inner "-->" and leave the rest of the JSON behind as text.
+        $html = preg_replace('/<!--\s*\{"type":"layout".*-->/s', '', $html) ?? $html;
         $html = preg_replace('#<(' . self::DROP_BLOCKS . ')[^>]*>.*?</\1>#si', '', $html) ?? $html;
         $html = preg_replace('/<!--.*?-->/s', '', $html) ?? $html;
         $html = $this->codeBlocks($html);

@@ -27,6 +27,15 @@ final class ConverterTest extends TestCase
         self::assertSame('Keep', $markdown);
     }
 
+    public function testDropsYoothemeBuilderCommentContainingInnerComments(): void
+    {
+        $html = '<h2>Titolo</h2><p>Testo</p><!-- {"type":"layout","children":[{"props":{"content":"<div><!-- nota -->\n<p>x</p><script>var a=1;</script></div>"}}],"version":"5.0.55"} -->';
+        $markdown = (new Converter(false))->convert($html);
+        self::assertSame("## Titolo\n\nTesto", $markdown);
+        self::assertStringNotContainsString('version', $markdown);
+        self::assertStringNotContainsString('-->', $markdown);
+    }
+
     public function testHeadingKeepsWordsApartAtLineBreaks(): void
     {
         $markdown = (new Converter(false))->convert('<h1><strong>CLUSTER</strong><br />GRAPPOLO<br><strong>GRUPPO</strong></h1><p><a href="https://example.test/x"><strong>Uno</strong><br>Due</a></p>');
